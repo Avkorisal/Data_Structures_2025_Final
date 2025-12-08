@@ -45,35 +45,44 @@ Bank::~Bank() { save(); }
 
 // ============ ACCOUNT OPERATIONS ============
 std::optional<Account*> Bank::findAccountPtr(int id) {
-    for (auto& a : accounts) {
-        if (a.id == id) return &a;
-    }
-    return std::nullopt;
+    auto it = accountsMap.find(id);  // O(1) average
+    if (it == accountsMap.end()) return std::nullopt;
+    return &it->second;
 }
 
 int Bank::createAccount(const std::string& owner, double initialDeposit) {
+    int id = nextId++;
     auto now = Clock::now();
-    Account acc(nextId++, owner, initialDeposit, now);
-    accounts.push_back(acc);
-    return acc.id;
-}
-
-bool Bank::updateAccountOwner(int id, const std::string& newOwner) {
-    auto a = findAccountPtr(id);
-    if (!a) return false;
-    (*a)->owner = newOwner;
-    (*a)->addTx({ TxType::UPDATE, 0, Clock::now(), "Owner updated" });
-    return true;
+    accountsMap.emplace(id, Account(id, owner, initialDeposit, now));
+    creationOrder.push_back(id);
+    return id;
 }
 
 bool Bank::removeAccount(int id) {
-    for (auto it = accounts.begin(); it != accounts.end(); ++it) {
-        if (it->id == id) {
-            accounts.erase(it);
-            return true;
-        }
+    if (accountsMap.erase(id) == 0) return false;  // O(1) average
+    creationOrder.erase(std::find(creationOrder.begin(), creationOrder.end(), id));
+    return true;
+}
+
+void Bank::listAccounts() const {
+    std::cout << "\n========================================\n";
+    std::cout << "ALL ACCOUNTS (" << accountsMap.size() << ")\n";
+    std::cout << "========================================\n";
+    
+    std::cout << "\n" << std::left << std::setw(8) << "ID"
+              << std::setw(20) << "Owner"
+              << std::setw(12) << "Balance"
+              << "Created\n";
+    std::cout << std::string(75, '-') << "\n";
+    
+    for (int id : creationOrder) {  // Iterate in creation order
+        const auto& a = accountsMap.at(id);
+        std::cout << std::left << std::setw(8) << a.id
+                  << std::setw(20) << a.owner
+                  << std::setw(12) << std::fixed << std::setprecision(2) << a.balance
+                  << formatTime(a.created_at) << "\n";
     }
-    return false;
+    std::cout << "\n";
 }
 
 // ============ TRANSACTION OPERATIONS ============
@@ -161,25 +170,25 @@ bool Bank::processPendingTransaction() {
 }
 
 void Bank::listPendingTransactions() const {
-    std::cout << "\n╔═══════════════════════════════════════╗\n";
-    std::cout << "║    PENDING TRANSACTIONS (" << pendingTransactions.size() << ")        ║\n";
-    std::cout << "╚═══════════════════════════════════════╝\n";
+    std::cout << "\n========================================\n";
+    std::cout << "PENDING TRANSACTIONS (" << pendingTransactions.size() << ")\n";
+    std::cout << "========================================\n";
     
     if (pendingTransactions.isEmpty()) {
-        std::cout << "\n  No pending transactions.\n";
+        std::cout << "\nNo pending transactions.\n";
         return;
     }
     
-    std::cout << "\n  " << std::left << std::setw(12) << "Account ID"
+    std::cout << "\n" << std::left << std::setw(12) << "Account ID"
               << std::setw(12) << "Amount"
               << std::setw(12) << "Type"
               << "Time\n";
-    std::cout << "  " << std::string(60, '-') << "\n";
+    std::cout << std::string(60, '-') << "\n";
     
     Queue<PendingTransaction> tempQueue = pendingTransactions;
     while (!tempQueue.isEmpty()) {
         PendingTransaction pt = tempQueue.dequeue();
-        std::cout << "  " << std::left << std::setw(12) << pt.fromId
+        std::cout << std::left << std::setw(12) << pt.fromId
                   << std::setw(12) << std::fixed << std::setprecision(2) << pt.amount
                   << std::setw(12) << pt.type
                   << formatTime(pt.timestamp) << "\n";
@@ -208,24 +217,24 @@ bool Bank::processWithdrawalRequest() {
 }
 
 void Bank::listWithdrawalRequests() const {
-    std::cout << "\n╔═══════════════════════════════════════╗\n";
-    std::cout << "║   WITHDRAWAL REQUESTS (" << withdrawalRequests.size() << ")        ║\n";
-    std::cout << "╚═══════════════════════════════════════╝\n";
+    std::cout << "\n========================================\n";
+    std::cout << "WITHDRAWAL REQUESTS (" << withdrawalRequests.size() << ")\n";
+    std::cout << "========================================\n";
     
     if (withdrawalRequests.isEmpty()) {
-        std::cout << "\n  No pending withdrawal requests.\n";
+        std::cout << "\nNo pending withdrawal requests.\n";
         return;
     }
     
-    std::cout << "\n  " << std::left << std::setw(12) << "Account ID"
+    std::cout << "\n" << std::left << std::setw(12) << "Account ID"
               << std::setw(12) << "Amount"
               << "Time\n";
-    std::cout << "  " << std::string(50, '-') << "\n";
+    std::cout << std::string(50, '-') << "\n";
     
     Queue<PendingTransaction> tempQueue = withdrawalRequests;
     while (!tempQueue.isEmpty()) {
         PendingTransaction wr = tempQueue.dequeue();
-        std::cout << "  " << std::left << std::setw(12) << wr.fromId
+        std::cout << std::left << std::setw(12) << wr.fromId
                   << std::setw(12) << std::fixed << std::setprecision(2) << wr.amount
                   << formatTime(wr.timestamp) << "\n";
     }
@@ -279,18 +288,19 @@ bool Bank::hasRedoAvailable() const {
 
 // ============ DISPLAY OPERATIONS ============
 void Bank::listAccounts() const {
-    std::cout << "\n╔═══════════════════════════════════════╗\n";
-    std::cout << "║       ALL ACCOUNTS (" << accounts.size() << ")              ║\n";
-    std::cout << "╚═══════════════════════════════════════╝\n";
+    std::cout << "\n========================================\n";
+    std::cout << "ALL ACCOUNTS (" << accountsMap.size() << ")\n";
+    std::cout << "========================================\n";
     
-    std::cout << "\n  " << std::left << std::setw(8) << "ID"
+    std::cout << "\n" << std::left << std::setw(8) << "ID"
               << std::setw(20) << "Owner"
               << std::setw(12) << "Balance"
               << "Created\n";
-    std::cout << "  " << std::string(75, '-') << "\n";
+    std::cout << std::string(75, '-') << "\n";
     
-    for (const auto& a : accounts) {
-        std::cout << "  " << std::left << std::setw(8) << a.id
+    for (int id : creationOrder) {  // Iterate in creation order
+        const auto& a = accountsMap.at(id);
+        std::cout << std::left << std::setw(8) << a.id
                   << std::setw(20) << a.owner
                   << std::setw(12) << std::fixed << std::setprecision(2) << a.balance
                   << formatTime(a.created_at) << "\n";
@@ -309,19 +319,19 @@ void Bank::listAccountsSortedByBalance(bool ascending) const {
     });
     
     std::string title = ascending ? "LOW to HIGH" : "HIGH to LOW";
-    std::cout << "\n╔═══════════════════════════════════════╗\n";
-    std::cout << "║  ACCOUNTS BY BALANCE (" << title << ")   ║\n";
-    std::cout << "╚═══════════════════════════════════════╝\n";
+    std::cout << "\n========================================\n";
+    std::cout << "ACCOUNTS BY BALANCE (" << title << ")\n";
+    std::cout << "========================================\n";
     
-    std::cout << "\n  " << std::left << std::setw(8) << "ID"
+    std::cout << "\n" << std::left << std::setw(8) << "ID"
               << std::setw(20) << "Owner"
               << std::setw(12) << "Balance"
               << "Created\n";
-    std::cout << "  " << std::string(75, '-') << "\n";
+    std::cout << std::string(75, '-') << "\n";
     
     for (const auto& r : refs) {
         const auto& a = r.get();
-        std::cout << "  " << std::left << std::setw(8) << a.id
+        std::cout << std::left << std::setw(8) << a.id
                   << std::setw(20) << a.owner
                   << std::setw(12) << std::fixed << std::setprecision(2) << a.balance
                   << formatTime(a.created_at) << "\n";
@@ -340,19 +350,19 @@ void Bank::listAccountsSortedByDate(bool oldestFirst) const {
     });
     
     std::string title = oldestFirst ? "OLDEST FIRST" : "NEWEST FIRST";
-    std::cout << "\n╔═══════════════════════════════════════╗\n";
-    std::cout << "║    ACCOUNTS BY DATE (" << title << ")    ║\n";
-    std::cout << "╚═══════════════════════════════════════╝\n";
+    std::cout << "\n========================================\n";
+    std::cout << "ACCOUNTS BY DATE (" << title << ")\n";
+    std::cout << "========================================\n";
     
-    std::cout << "\n  " << std::left << std::setw(8) << "ID"
+    std::cout << "\n" << std::left << std::setw(8) << "ID"
               << std::setw(20) << "Owner"
               << std::setw(12) << "Balance"
               << "Created\n";
-    std::cout << "  " << std::string(75, '-') << "\n";
+    std::cout << std::string(75, '-') << "\n";
     
     for (const auto& r : refs) {
         const auto& a = r.get();
-        std::cout << "  " << std::left << std::setw(8) << a.id
+        std::cout << std::left << std::setw(8) << a.id
                   << std::setw(20) << a.owner
                   << std::setw(12) << std::fixed << std::setprecision(2) << a.balance
                   << formatTime(a.created_at) << "\n";
@@ -363,20 +373,20 @@ void Bank::listAccountsSortedByDate(bool oldestFirst) const {
 bool Bank::showAccountHistory(int id) const {
     for (const auto& a : accounts) {
         if (a.id == id) {
-            std::cout << "\n╔═══════════════════════════════════════╗\n";
-            std::cout << "║      ACCOUNT HISTORY (ID: " << std::setw(2) << a.id << ")     ║\n";
-            std::cout << "╚═══════════════════════════════════════╝\n";
-            std::cout << "\n  Account: " << a.id << "  |  Owner: " << a.owner << "\n";
-            std::cout << "  " << std::string(75, '-') << "\n";
+            std::cout << "\n========================================\n";
+            std::cout << "ACCOUNT HISTORY (ID: " << a.id << ")\n";
+            std::cout << "========================================\n";
+            std::cout << "\nAccount: " << a.id << "  |  Owner: " << a.owner << "\n";
+            std::cout << std::string(75, '-') << "\n";
             
-            std::cout << "  " << std::left << std::setw(15) << "Type"
+            std::cout << std::left << std::setw(15) << "Type"
                       << std::setw(12) << "Amount"
                       << std::setw(20) << "Timestamp"
                       << "Note\n";
-            std::cout << "  " << std::string(75, '-') << "\n";
+            std::cout << std::string(75, '-') << "\n";
             
             for (const auto& tx : a.history) {
-                std::cout << "  " << std::left << std::setw(15) << txTypeToString(tx.type)
+                std::cout << std::left << std::setw(15) << txTypeToString(tx.type)
                           << std::setw(12) << std::fixed << std::setprecision(2) << tx.amount
                           << std::setw(20) << formatTime(tx.timestamp)
                           << tx.note << "\n";

@@ -31,7 +31,7 @@ int main() {
         }
         if (choice == 99) { 
             bank.save(); 
-            std::cout << "\n  [✓] Data saved. Exiting.\n\n";
+            std::cout << "\n  [O] Data saved. Exiting.\n\n";
             pause();
             return 0; 
         }
@@ -42,42 +42,42 @@ int main() {
 
         switch (choice) {
         case 1: { // Create account
-            std::cout << "\n╔═══════════════════════════════════════╗\n";
-            std::cout << "║        CREATE ACCOUNT                 ║\n";
-            std::cout << "╚═══════════════════════════════════════╝\n\n";
+            std::cout << "\n========================================\n";
+            std::cout << "CREATE ACCOUNT\n";
+            std::cout << "========================================\n\n";
             std::string owner = readLine("  Owner name: ");
             double init = readDouble("  Initial deposit: $");
             if (init < 0) {
-                std::cout << "\n  [✗] Initial deposit cannot be negative.\n";
+                std::cout << "\n  [x] Initial deposit cannot be negative.\n";
                 break;
             }
             int id = bank.createAccount(owner, init);
-            std::cout << "\n  [✓] Account created successfully!\n";
+            std::cout << "\n  [O] Account created successfully!\n";
             std::cout << "  Account ID: " << id << "\n";
             break;
         }
         case 2: { // Deposit
-            std::cout << "\n╔═══════════════════════════════════════╗\n";
-            std::cout << "║            DEPOSIT                   ║\n";
-            std::cout << "╚═══════════════════════════════════════╝\n\n";
+            std::cout << "\n========================================\n";
+            std::cout << "DEPOSIT\n";
+            std::cout << "========================================\n\n";
             int id = readInt("  Account ID: ");
             double amt = readDouble("  Amount: $");
             if (bank.deposit(id, amt)) 
-                std::cout << "\n  [✓] Deposit successful.\n";
+                std::cout << "\n  [O] Deposit successful.\n";
             else 
-                std::cout << "\n  [✗] Deposit failed. Check account ID or amount.\n";
+                std::cout << "\n  [x] Deposit failed. Check account ID or amount.\n";
             break;
         }
         case 3: { // Withdraw
-            std::cout << "\n╔═══════════════════════════════════════╗\n";
-            std::cout << "║            WITHDRAW                  ║\n";
-            std::cout << "╚═══════════════════════════════════════╝\n\n";
+            std::cout << "\n========================================\n";
+            std::cout << "WITHDRAW\n";
+            std::cout << "========================================\n\n";
             int id = readInt("  Account ID: ");
             double amt = readDouble("  Amount: $");
             if (bank.withdraw(id, amt)) 
-                std::cout << "\n  [✓] Withdraw successful.\n";
+                std::cout << "\n  [O] Withdraw successful.\n";
             else 
-                std::cout << "\n  [✗] Withdraw failed. Insufficient balance or invalid account.\n";
+                std::cout << "\n  [x] Withdraw failed. Insufficient balance or invalid account.\n";
             break;
         }
         case 4: { // List accounts
@@ -85,52 +85,52 @@ int main() {
             break;
         }
         case 5: { // Transfer
-            std::cout << "\n╔═══════════════════════════════════════╗\n";
-            std::cout << "║        TRANSFER FUNDS                 ║\n";
-            std::cout << "╚═══════════════════════════════════════╝\n\n";
+            std::cout << "\n========================================\n";
+            std::cout << "TRANSFER FUNDS\n";
+            std::cout << "========================================\n\n";
             int from = readInt("  From account ID: ");
             int to = readInt("  To account ID: ");
             double amt = readDouble("  Amount: $");
             if (bank.transfer(from, to, amt)) 
-                std::cout << "\n  [✓] Transfer successful.\n";
+                std::cout << "\n  [O] Transfer successful.\n";
             else 
-                std::cout << "\n  [✗] Transfer failed. Check accounts and balance.\n";
+                std::cout << "\n  [x] Transfer failed. Check accounts and balance.\n";
             break;
         }
         case 6: { // Update owner
-            std::cout << "\n╔═══════════════════════════════════════╗\n";
-            std::cout << "║        UPDATE OWNER                  ║\n";
-            std::cout << "╚═══════════════════════════════════════╝\n\n";
+            std::cout << "\n========================================\n";
+            std::cout << "UPDATE OWNER\n";
+            std::cout << "========================================\n\n";
             int id = readInt("  Account ID: ");
             std::string owner = readLine("  New owner name: ");
             if (bank.updateAccountOwner(id, owner)) 
-                std::cout << "\n  [✓] Owner updated.\n";
+                std::cout << "\n  [O] Owner updated.\n";
             else 
-                std::cout << "\n  [✗] Update failed. Account not found.\n";
+                std::cout << "\n  [x] Update failed. Account not found.\n";
             break;
         }
         case 7: { // Remove account
-            std::cout << "\n╔═══════════════════════════════════════╗\n";
-            std::cout << "║        REMOVE ACCOUNT                 ║\n";
-            std::cout << "╚═══════════════════════════════════════╝\n\n";
+            std::cout << "\n========================================\n";
+            std::cout << "REMOVE ACCOUNT\n";
+            std::cout << "========================================\n\n";
             int id = readInt("  Account ID: ");
             if (bank.removeAccount(id)) 
-                std::cout << "\n  [✓] Account removed.\n";
+                std::cout << "\n  [O] Account removed.\n";
             else 
-                std::cout << "\n  [✗] Remove failed. Account not found.\n";
+                std::cout << "\n  [x] Remove failed. Account not found.\n";
             break;
         }
         case 8: { // Get balance
-            std::cout << "\n╔═══════════════════════════════════════╗\n";
-            std::cout << "║           GET BALANCE                 ║\n";
-            std::cout << "╚═══════════════════════════════════════╝\n\n";
+            std::cout << "\n========================================\n";
+            std::cout << "GET BALANCE\n";
+            std::cout << "========================================\n\n";
             int id = readInt("  Account ID: ");
             auto b = bank.getBalance(id);
             if (b) 
-                std::cout << "\n  [✓] Balance: $" << std::fixed << std::setprecision(2) 
+                std::cout << "\n  [O] Balance: $" << std::fixed << std::setprecision(2) 
                           << *b << "\n";
             else 
-                std::cout << "\n  [✗] Account not found.\n";
+                std::cout << "\n  [x] Account not found.\n";
             break;
         }
         case 9: { // List by balance
@@ -151,11 +151,11 @@ int main() {
             std::cout << "\n";
             int id = readInt("  Account ID: ");
             if (!bank.showAccountHistory(id)) 
-                std::cout << "\n  [✗] Account not found.\n";
+                std::cout << "\n  [x] Account not found.\n";
             break;
         }
         default:
-            std::cout << "\n  [✗] Unknown option. Please try again.\n\n";
+            std::cout << "\n  [x] Unknown option. Please try again.\n\n";
             break;
         }
         pause();
@@ -165,27 +165,27 @@ int main() {
 void showAdvancedMenu() {
     clearScreen();
     showHeader();
-    std::cout << "\n┌────────────────────────────────────────┐\n";
-    std::cout << "│     ADVANCED FEATURES - QUEUE & STACK  │\n";
-    std::cout << "└────────────────────────────────────────┘\n";
-    std::cout << "│                                        │\n";
-    std::cout << "│  QUEUE - Pending Transactions:         │\n";
-    std::cout << "│    1) Queue pending transaction        │\n";
-    std::cout << "│    2) Process pending transaction      │\n";
-    std::cout << "│    3) List pending transactions        │\n";
-    std::cout << "│                                        │\n";
-    std::cout << "│  QUEUE - Withdrawal Requests:          │\n";
-    std::cout << "│    4) Request withdrawal               │\n";
-    std::cout << "│    5) Process withdrawal request       │\n";
-    std::cout << "│    6) List withdrawal requests         │\n";
-    std::cout << "│                                        │\n";
-    std::cout << "│  STACK - Undo/Redo Operations:         │\n";
-    std::cout << "│    7) Undo last operation              │\n";
-    std::cout << "│    8) Redo last operation              │\n";
-    std::cout << "│                                        │\n";
-    std::cout << "│    0) Back to main menu                │\n";
-    std::cout << "│                                        │\n";
-    std::cout << "└────────────────────────────────────────┘\n";
+    std::cout << "\n==========================================\n";
+    std::cout << "|     ADVANCED FEATURES - QUEUE & STACK  |\n";
+    std::cout << "============================================\n";
+    std::cout << "|                                        |\n";
+    std::cout << "|  QUEUE - Pending Transactions:         |\n";
+    std::cout << "|    1) Queue pending transaction        |\n";
+    std::cout << "|    2) Process pending transaction      |\n";
+    std::cout << "|    3) List pending transactions        |\n";
+    std::cout << "|                                        |\n";
+    std::cout << "|  QUEUE - Withdrawal Requests:          |\n";
+    std::cout << "|    4) Request withdrawal               |\n";
+    std::cout << "|    5) Process withdrawal request       |\n";
+    std::cout << "|    6) List withdrawal requests         |\n";
+    std::cout << "|                                        |\n";
+    std::cout << "|  STACK - Undo/Redo Operations:         |\n";
+    std::cout << "|    7) Undo last operation              |\n";
+    std::cout << "|    8) Redo last operation              |\n";
+    std::cout << "|                                        |\n";
+    std::cout << "|    0) Back to main menu                |\n";
+    std::cout << "|                                        |\n";
+    std::cout << "==========================================\n";
     
     int choice = readInt("\n  >>> Select option: ");
     clearScreen();
@@ -195,9 +195,9 @@ void showAdvancedMenu() {
     
     switch (choice) {
     case 1: { // Queue transaction
-        std::cout << "\n╔═══════════════════════════════════════╗\n";
-        std::cout << "║     QUEUE PENDING TRANSACTION         ║\n";
-        std::cout << "╚═══════════════════════════════════════╝\n\n";
+        std::cout << "\n========================================\n";
+        std::cout << "QUEUE PENDING TRANSACTION\n";
+        std::cout << "========================================\n\n";
         int id = readInt("  Account ID: ");
         double amt = readDouble("  Amount: $");
         std::cout << "\n  Transaction type:\n";
@@ -212,14 +212,14 @@ void showAdvancedMenu() {
             int toId = readInt("  To account ID: ");
             bank.queueTransaction(id, amt, "TRANSFER", toId);
         }
-        std::cout << "\n  [✓] Transaction queued.\n";
+        std::cout << "\n  [O] Transaction queued.\n";
         break;
     }
     case 2: { // Process pending
         if (bank.processPendingTransaction()) 
-            std::cout << "\n  [✓] Pending transaction processed.\n";
+            std::cout << "\n  [O] Pending transaction processed.\n";
         else 
-            std::cout << "\n  [✗] No pending transactions.\n";
+            std::cout << "\n  [x] No pending transactions.\n";
         break;
     }
     case 3: { // List pending
@@ -227,20 +227,20 @@ void showAdvancedMenu() {
         break;
     }
     case 4: { // Request withdrawal
-        std::cout << "\n╔═══════════════════════════════════════╗\n";
-        std::cout << "║      REQUEST WITHDRAWAL               ║\n";
-        std::cout << "╚═══════════════════════════════════════╝\n\n";
+        std::cout << "\n========================================\n";
+        std::cout << "REQUEST WITHDRAWAL\n";
+        std::cout << "========================================\n\n";
         int id = readInt("  Account ID: ");
         double amt = readDouble("  Amount: $");
         bank.requestWithdrawal(id, amt);
-        std::cout << "\n  [✓] Withdrawal request queued.\n";
+        std::cout << "\n  [O] Withdrawal request queued.\n";
         break;
     }
     case 5: { // Process withdrawal
         if (bank.processWithdrawalRequest()) 
-            std::cout << "\n  [✓] Withdrawal request processed.\n";
+            std::cout << "\n  [O] Withdrawal request processed.\n";
         else 
-            std::cout << "\n  [✗] No withdrawal requests.\n";
+            std::cout << "\n  [x] No withdrawal requests.\n";
         break;
     }
     case 6: { // List withdrawals
@@ -256,15 +256,15 @@ void showAdvancedMenu() {
     }
     case 8: { // Redo
         if (bank.redo()) 
-            std::cout << "\n  [✓] Operation redone.\n";
+            std::cout << "\n  [O] Operation redone.\n";
         else 
-            std::cout << "\n  [✗] Nothing to redo.\n";
+            std::cout << "\n  [x] Nothing to redo.\n";
         break;
     }
     case 0:
         return;
     default:
-        std::cout << "\n  [✗] Unknown option.\n";
+        std::cout << "\n  [x] Unknown option.\n";
     }
     pause();
 }
@@ -280,7 +280,7 @@ void clearScreen() {
 void showHeader() {
     std::cout << "\n========================================\n";
     std::cout << "           BANK MANAGEMENT SYSTEM       \n";
-    std::cout << "     Data Structures: Queue · Stack · List\n";
+    std::cout << "     Data Structures: Anjana Korisal and Emily Morales\n";
     std::cout << "========================================\n\n";
 }
 

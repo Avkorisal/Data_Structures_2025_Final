@@ -5,4 +5,5 @@ Account::Account(int i, std::string o, double b, std::chrono::system_clock::time
 }
 void Account::addTx(const Transaction& tx) {
     history.push_back(tx);
+    if (history.size() > MAX_HISTORY) history.pop_front();
 }

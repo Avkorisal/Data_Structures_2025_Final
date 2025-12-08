@@ -4,7 +4,9 @@
 #include "Stack.h"
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
+#include <queue>
 
 // Pending transaction request
 struct PendingTransaction {
@@ -24,9 +26,18 @@ struct UndoRedoOp {
     std::chrono::system_clock::time_point timestamp;
 };
 
+// define comparator for priority (example: larger amount first)
+struct WithdrawReq { int accountId; double amount; std::chrono::system_clock::time_point ts; };
+struct WithdrawCmp { bool operator()(WithdrawReq const& a, WithdrawReq const& b) const {
+    // highest amount first, tie-breaker earlier timestamp
+    if (a.amount != b.amount) return a.amount < b.amount;
+    return a.ts > b.ts;
+}};
+
 class Bank {
 private:
-    std::vector<Account> accounts;
+    std::unordered_map<int, Account> accountsMap;  // O(1) lookup
+    std::vector<int> creationOrder;                // O(n) iteration in order
     int nextId = 1;
     const std::string accountsFile = "accounts.csv";
     const std::string txFile = "transactions.csv";
@@ -36,6 +47,7 @@ private:
     Stack<UndoRedoOp> undoStack;
     Stack<UndoRedoOp> redoStack;
     Queue<PendingTransaction> withdrawalRequests;
+    std::priority_queue<WithdrawReq, std::vector<WithdrawReq>, WithdrawCmp> withdrawPriority;
 
     std::optional<Account*> findAccountPtr(int id);
 
