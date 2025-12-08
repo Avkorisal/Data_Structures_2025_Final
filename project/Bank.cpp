@@ -286,32 +286,14 @@ bool Bank::hasRedoAvailable() const {
     return !redoStack.isEmpty();
 }
 
-// ============ DISPLAY OPERATIONS ============
-void Bank::listAccounts() const {
-    std::cout << "\n========================================\n";
-    std::cout << "ALL ACCOUNTS (" << accountsMap.size() << ")\n";
-    std::cout << "========================================\n";
-    
-    std::cout << "\n" << std::left << std::setw(8) << "ID"
-              << std::setw(20) << "Owner"
-              << std::setw(12) << "Balance"
-              << "Created\n";
-    std::cout << std::string(75, '-') << "\n";
-    
-    for (int id : creationOrder) {  // Iterate in creation order
-        const auto& a = accountsMap.at(id);
-        std::cout << std::left << std::setw(8) << a.id
-                  << std::setw(20) << a.owner
-                  << std::setw(12) << std::fixed << std::setprecision(2) << a.balance
-                  << formatTime(a.created_at) << "\n";
-    }
-    std::cout << "\n";
-}
+
 
 void Bank::listAccountsSortedByBalance(bool ascending) const {
     std::vector<std::reference_wrapper<const Account>> refs;
-    refs.reserve(accounts.size());
-    for (const auto& a : accounts) refs.push_back(std::cref(a));
+    refs.reserve(accountsMap.size());
+    for (const auto& id : creationOrder) {
+        refs.push_back(std::cref(accountsMap.at(id)));
+    }
     
     std::sort(refs.begin(), refs.end(), [&](auto const& lhs, auto const& rhs) {
         if (ascending) return lhs.get().balance < rhs.get().balance;
@@ -341,8 +323,10 @@ void Bank::listAccountsSortedByBalance(bool ascending) const {
 
 void Bank::listAccountsSortedByDate(bool oldestFirst) const {
     std::vector<std::reference_wrapper<const Account>> refs;
-    refs.reserve(accounts.size());
-    for (const auto& a : accounts) refs.push_back(std::cref(a));
+    refs.reserve(accountsMap.size());
+    for (const auto& id : creationOrder) {
+        refs.push_back(std::cref(accountsMap.at(id)));
+    }
     
     std::sort(refs.begin(), refs.end(), [&](auto const& lhs, auto const& rhs) {
         if (oldestFirst) return lhs.get().created_at < rhs.get().created_at;
@@ -371,41 +355,40 @@ void Bank::listAccountsSortedByDate(bool oldestFirst) const {
 }
 
 bool Bank::showAccountHistory(int id) const {
-    for (const auto& a : accounts) {
-        if (a.id == id) {
-            std::cout << "\n========================================\n";
-            std::cout << "ACCOUNT HISTORY (ID: " << a.id << ")\n";
-            std::cout << "========================================\n";
-            std::cout << "\nAccount: " << a.id << "  |  Owner: " << a.owner << "\n";
-            std::cout << std::string(75, '-') << "\n";
-            
-            std::cout << std::left << std::setw(15) << "Type"
-                      << std::setw(12) << "Amount"
-                      << std::setw(20) << "Timestamp"
-                      << "Note\n";
-            std::cout << std::string(75, '-') << "\n";
-            
-            for (const auto& tx : a.history) {
-                std::cout << std::left << std::setw(15) << txTypeToString(tx.type)
-                          << std::setw(12) << std::fixed << std::setprecision(2) << tx.amount
-                          << std::setw(20) << formatTime(tx.timestamp)
-                          << tx.note << "\n";
-            }
-            std::cout << "\n";
-            return true;
-        }
+    auto it = accountsMap.find(id);
+    if (it == accountsMap.end()) return false;
+    
+    const auto& a = it->second;
+    std::cout << "\n========================================\n";
+    std::cout << "ACCOUNT HISTORY (ID: " << a.id << ")\n";
+    std::cout << "========================================\n";
+    std::cout << "\nAccount: " << a.id << "  |  Owner: " << a.owner << "\n";
+    std::cout << std::string(75, '-') << "\n";
+    
+    std::cout << std::left << std::setw(15) << "Type"
+              << std::setw(12) << "Amount"
+              << std::setw(20) << "Timestamp"
+              << "Note\n";
+    std::cout << std::string(75, '-') << "\n";
+    
+    for (const auto& tx : a.history) {
+        std::cout << std::left << std::setw(15) << txTypeToString(tx.type)
+                  << std::setw(12) << std::fixed << std::setprecision(2) << tx.amount
+                  << std::setw(20) << formatTime(tx.timestamp)
+                  << tx.note << "\n";
     }
-    return false;
+    std::cout << "\n";
+    return true;
 }
 
-// ============ FILE OPERATIONS ============
 void Bank::save() {
     std::ofstream out("bank.dat");
     if (!out) {
-        std::cerr << "[✗] Failed to save data.\n";
+        std::cerr << "[x] Failed to save data.\n";
         return;
     }
-    for (const auto& a : accounts) {
+    for (int id : creationOrder) {
+        const auto& a = accountsMap.at(id);
         out << a.id << '|' << a.owner << '|' << a.balance << '|' 
             << timeToString(a.created_at) << '\n';
     }
@@ -419,23 +402,32 @@ void Bank::load() {
     std::string line;
     while (std::getline(in, line)) {
         std::istringstream iss(line);
-        Account acc;
         std::string token;
 
         // Parse: id | owner | balance | created_at_epoch
         if (!std::getline(iss, token, '|')) continue;
-        acc.id = std::stoi(token);
+        int id = std::stoi(token);
 
-        if (!std::getline(iss, acc.owner, '|')) acc.owner.clear();
+        std::string owner;
+        if (!std::getline(iss, owner, '|')) owner.clear();
 
         if (!std::getline(iss, token, '|')) token = "0";
-        acc.balance = std::stod(token);
+        double balance = std::stod(token);
 
         if (!std::getline(iss, token)) token = "0";
-        acc.created_at = Clock::from_time_t(static_cast<time_t>(std::stoll(token)));
+        auto created_at = Clock::from_time_t(static_cast<time_t>(std::stoll(token)));
 
-        accounts.push_back(acc);
-        if (acc.id >= nextId) nextId = acc.id + 1;
+        accountsMap.emplace(id, Account(id, owner, balance, created_at));
+        creationOrder.push_back(id);
+        if (id >= nextId) nextId = id + 1;
     }
     in.close();
+}
+
+bool Bank::updateAccountOwner(int id, const std::string& newOwner) {
+    auto a = findAccountPtr(id);
+    if (!a) return false;
+    (*a)->owner = newOwner;
+    (*a)->addTx({ TxType::UPDATE, 0, Clock::now(), "Owner updated" });
+    return true;
 }
